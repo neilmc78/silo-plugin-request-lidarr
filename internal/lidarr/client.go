@@ -286,6 +286,21 @@ func (c *Client) MonitorAlbum(ctx context.Context, id int) error {
 	return c.do(ctx, http.MethodPut, "/album/monitor", nil, map[string]any{"albumIds": []int{id}, "monitored": true}, nil)
 }
 
+// MonitorArtist switches an artist's monitoring on and leaves the rest of the
+// artist as it is: which albums it monitors, and how it treats new releases.
+// Lidarr grabs releases from RSS only for a monitored artist.
+func (c *Client) MonitorArtist(ctx context.Context, id int) error {
+	var artist map[string]any
+	if err := c.do(ctx, http.MethodGet, "/artist/"+strconv.Itoa(id), nil, nil, &artist); err != nil {
+		return err
+	}
+	if monitored, _ := artist["monitored"].(bool); monitored {
+		return nil
+	}
+	artist["monitored"] = true
+	return c.do(ctx, http.MethodPut, "/artist/"+strconv.Itoa(id), nil, artist, nil)
+}
+
 // SearchAlbum starts Lidarr's search for an album.
 func (c *Client) SearchAlbum(ctx context.Context, id int) error {
 	return c.do(ctx, http.MethodPost, "/command", nil, map[string]any{"name": "AlbumSearch", "albumIds": []int{id}}, nil)

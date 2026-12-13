@@ -24,6 +24,7 @@ type fakeLidarr struct {
 	added     map[string]any
 	monitored []int
 	searched  []int
+	artist    map[string]any // PUT /artist/{id}
 }
 
 func (f *fakeLidarr) server(t *testing.T) *httptest.Server {
@@ -64,6 +65,11 @@ func (f *fakeLidarr) server(t *testing.T) *httptest.Server {
 				f.searched = append(f.searched, int(id.(float64)))
 			}
 			reply(map[string]any{"id": 1})
+		case "GET /api/v1/artist/7":
+			reply(map[string]any{"id": 7, "monitored": false, "monitorNewItems": "none", "artistName": "Extreme"})
+		case "PUT /api/v1/artist/7":
+			f.artist = body
+			reply(body)
 		case "GET /api/v1/album/42":
 			if f.album == nil {
 				w.WriteHeader(http.StatusNotFound)
@@ -121,7 +127,7 @@ func TestFulfillAddsANewAlbumWithAnUnmonitoredArtist(t *testing.T) {
 
 // An album Lidarr has but doesn't monitor is monitored and searched for.
 func TestFulfillMonitorsAnAlbumLidarrAlreadyHas(t *testing.T) {
-	f := &fakeLidarr{library: []map[string]any{{"id": 42, "foreignAlbumId": mbid, "monitored": false, "statistics": map[string]any{"trackFileCount": 0, "trackCount": 10}}}}
+	f := &fakeLidarr{library: []map[string]any{{"id": 42, "artistId": 7, "foreignAlbumId": mbid, "monitored": false, "statistics": map[string]any{"trackFileCount": 0, "trackCount": 10}}}}
 	r, conn := newRouter(f.server(t))
 	resp, err := r.Fulfill(t.Context(), albumRequest(conn))
 	if err != nil {
@@ -132,6 +138,10 @@ func TestFulfillMonitorsAnAlbumLidarrAlreadyHas(t *testing.T) {
 	}
 	if len(f.monitored) != 1 || len(f.searched) != 1 {
 		t.Fatalf("monitored %v, searched %v", f.monitored, f.searched)
+	}
+	// The artist is monitored so RSS can grab the album; nothing else changes.
+	if f.artist["monitored"] != true || f.artist["monitorNewItems"] != "none" {
+		t.Fatalf("artist = %v", f.artist)
 	}
 }
 

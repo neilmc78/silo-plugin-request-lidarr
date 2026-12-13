@@ -112,6 +112,13 @@ func (r *Router) Fulfill(ctx context.Context, req *pluginv1.FulfillRequest) (*pl
 				return nil, err
 			}
 		}
+		// An unmonitored artist's albums are never grabbed from RSS, so a
+		// release that turns up later would be missed.
+		if existing.ArtistID > 0 {
+			if err := client.MonitorArtist(ctx, existing.ArtistID); err != nil {
+				return nil, err
+			}
+		}
 		if err := client.SearchAlbum(ctx, existing.ID); err != nil {
 			return nil, err
 		}
