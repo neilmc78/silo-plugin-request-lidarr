@@ -1,0 +1,85 @@
+{
+  "plugin_id": "neilmc78.request.lidarr",
+  "version": "0.1.0",
+  "checksum": "__CHECKSUM__",
+  "silo_api_version": "v1",
+  "category": "Requests",
+  "presentation": {
+    "display_name": "Lidarr Requests",
+    "summary": "Sends approved album requests to Lidarr, which searches for them and downloads them.",
+    "description_markdown": "When an album request is approved, the plugin adds the album to Lidarr, monitored, and starts Lidarr's search. Lidarr picks the release with its own quality profile and hands it to its download client. Silo shows the download's progress and completes the request once every track has a file.\n\nAlbums are matched by their MusicBrainz release group, the same ID Lidarr uses. When the artist is new to Lidarr it is added with none of its other albums monitored, so a request for one album downloads that album only. An album Lidarr already has is monitored and searched for.\n\nThe plugin takes albums only: Silo sends it music requests and never movies or series.",
+    "setup_markdown": "1. In Lidarr, copy the API key from **Settings › General**.\n2. In Silo, go to **Admin → Requests → Request settings** and add a request server of type **Lidarr** with Lidarr's URL (for example `http://lidarr:8686`, plus any URL base) and the key. Run the connection test.\n3. Optionally pick the root folder, quality profile and metadata profile for new artists. Left alone, the first root folder and its default profiles are used.",
+    "homepage_url": "https://github.com/neilmc78/silo-plugin-request-lidarr",
+    "source_url": "https://github.com/neilmc78/silo-plugin-request-lidarr",
+    "support_url": "https://github.com/neilmc78/silo-plugin-request-lidarr/issues",
+    "changelog_url": "https://github.com/neilmc78/silo-plugin-request-lidarr/releases",
+    "publisher_name": "neilmc78",
+    "publisher_url": "https://github.com/neilmc78",
+    "license_spdx": "AGPL-3.0-or-later"
+  },
+  "supported_platforms": [
+    {
+      "os": "linux",
+      "arch": "amd64"
+    },
+    {
+      "os": "linux",
+      "arch": "arm64"
+    }
+  ],
+  "capabilities": [
+    {
+      "type": "request_router.v1",
+      "id": "lidarr",
+      "display_name": "Lidarr",
+      "description": "Adds approved album requests to Lidarr and follows their downloads.",
+      "config_schema": [
+        {
+          "key": "connection",
+          "title": "Lidarr server",
+          "json_schema": "{\"type\":\"object\",\"properties\":{\"root_folder\":{\"type\":\"string\"},\"quality_profile\":{\"type\":\"string\"},\"metadata_profile\":{\"type\":\"string\"}}}",
+          "admin_form": {
+            "fields": [
+              {
+                "key": "root_folder",
+                "label": "Root folder for new artists",
+                "description": "Where Lidarr puts an artist the plugin adds. Artists Lidarr already has stay where they are.",
+                "control": "ADMIN_FORM_CONTROL_SELECT",
+                "dynamic_options": true
+              },
+              {
+                "key": "quality_profile",
+                "label": "Quality profile for new artists",
+                "description": "Lidarr's quality profile decides which release is downloaded. The root folder's default is used when none is chosen.",
+                "control": "ADMIN_FORM_CONTROL_SELECT",
+                "dynamic_options": true
+              },
+              {
+                "key": "metadata_profile",
+                "label": "Metadata profile for new artists",
+                "description": "Which release types Lidarr lists for the artist. The requested album is added whatever the profile says.",
+                "control": "ADMIN_FORM_CONTROL_SELECT",
+                "dynamic_options": true
+              }
+            ]
+          }
+        }
+      ],
+      "request_router": {
+        "supports_seasons": false,
+        "reports_download_progress": true,
+        "wording": {
+          "step": "Lidarr",
+          "queued": {
+            "label": "Searching",
+            "detail": "Lidarr is looking for a copy."
+          },
+          "downloading": {
+            "label": "Downloading",
+            "detail": "Lidarr is downloading it."
+          }
+        }
+      }
+    }
+  ]
+}
